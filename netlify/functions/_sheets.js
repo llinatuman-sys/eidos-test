@@ -18,8 +18,13 @@
 // result-leads.js turns that row into the lead number shown in Telegram
 // ("Лід №42"). An older script that only answers {"ok": true} still works,
 // the Telegram message just comes without a number.
+//
+// upsertRow() needs the December 2026 version of the Apps Script (it reads
+// "key" and "header"): it finds the row whose first cell equals key and
+// overwrites it, or appends a new row; if the tab does not exist yet it is
+// created with the header row. appendRow() keeps working with both versions.
 
-async function appendRow(tabName, values) {
+async function post(body) {
   const url = process.env.APPS_SCRIPT_URL;
   const secret = process.env.APPS_SCRIPT_SECRET;
   if (!url) throw new Error("Missing APPS_SCRIPT_URL env var");
@@ -29,7 +34,7 @@ async function appendRow(tabName, values) {
     headers: { "Content-Type": "application/json" },
     // Apps Script web apps often 302-redirect a POST to a script.googleusercontent.com
     // URL; fetch follows redirects by default, so this "just works".
-    body: JSON.stringify({ sheet: tabName, values, secret }),
+    body: JSON.stringify({ ...body, secret }),
     redirect: "follow",
   });
 
@@ -42,9 +47,17 @@ async function appendRow(tabName, values) {
   }
 
   if (!res.ok || data.ok === false) {
-    throw new Error("Apps Script append failed: " + JSON.stringify(data));
+    throw new Error("Apps Script request failed: " + JSON.stringify(data));
   }
   return data;
 }
 
-module.exports = { appendRow };
+async function appendRow(tabName, values) {
+  return post({ sheet: tabName, values });
+}
+
+async function upsertRow(tabName, key, values, header) {
+  return post({ sheet: tabName, key, values, header });
+}
+
+module.exports = { appendRow, upsertRow };

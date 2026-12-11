@@ -24,6 +24,25 @@
   force = true
 
 [[redirects]]
+  from = "/api/quiz-progress"
+  to = "/.netlify/functions/quiz-progress"
+  status = 200
+  force = true
+
+# New first screen. index.html stays as the result page (index.html?result=...).
+[[redirects]]
+  from = "/"
+  to = "/home.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/test"
+  to = "/test.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

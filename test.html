@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EIDOS: тест</title>
+<link rel="icon" href="favicon.svg">
+<style>
+@font-face{font-family:Montserrat;font-style:normal;font-weight:500;font-display:swap;src:url(assets/montserrat-cyrillic-500-normal-T0SG181k.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:500;font-display:swap;src:url(assets/montserrat-cyrillic-ext-500-normal-11xBT7e1.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:500;font-display:swap;src:url(assets/montserrat-latin-500-normal-DRFEGfly.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+/* VOICE: спокійний, музейний, без зайвого
+   PICTURE: тільки текст і тонкі лінії; у паузах одна картинка зверху
+   COLOUR and TYPE: той самий темний фон із зерном, світлий текст, Montserrat для питань, Arial для тверджень
+   LAYOUT: десктоп два твердження поруч і шкала під ними; телефон твердження одне над одним, шкала вертикально між ними */
+:root{color-scheme:dark;--bg:#131313;--ink:#ece8e2;--muted:#8c857c;--line:rgba(236,232,226,.14);--accent:#FF7847;
+  --display:Montserrat,Arial,Helvetica,sans-serif;--body:Arial,Helvetica,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+.app{min-height:100svh;display:grid;grid-template-rows:auto auto 1fr;padding:18px max(4vw,24px) 28px;position:relative;isolation:isolate}
+.app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,#1b1b1b 0%,#131313 55%,#0d0d0d 100%)}
+.app::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.5;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);max-width:1320px;width:100%;margin:0 auto}
+.top b{color:var(--ink)}.top b:last-child{text-align:right}
+.top i{text-transform:none;letter-spacing:.03em;font:italic 12px Georgia,"Times New Roman",serif;color:rgba(236,232,226,.42);white-space:nowrap}
+.bar{max-width:1320px;width:100%;margin:14px auto 0;display:flex;align-items:center;gap:14px;font:500 10px/1 var(--display);letter-spacing:.18em;color:var(--muted)}
+.track{flex:1;height:1px;background:var(--line);position:relative}
+.track i{position:absolute;left:0;top:0;bottom:0;background:rgba(236,232,226,.6);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.stage{display:grid;align-content:center;max-width:1100px;width:100%;margin:0 auto;padding:clamp(24px,6vh,72px) 0 0}
+.screen{animation:in .5s cubic-bezier(.2,.7,.2,1) both}
+.screen.leave{animation:out .25s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@keyframes out{to{opacity:0;transform:translateY(-6px)}}
+.kicker{margin:0 0 14px;font:500 10px/1.2 var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--muted);text-align:center}
+h1{margin:0 auto;max-width:22em;}
+h1.wide{max-width:880px}
+h1{font:500 clamp(22px,2.4vw,34px)/1.15 var(--display);letter-spacing:-.02em;text-align:center}
+/* a pair: two statements and a five-step scale */
+.pair{margin-top:clamp(28px,6vh,60px);display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(28px,6vw,96px);row-gap:clamp(26px,5vh,44px)}
+.st{margin:0;padding:0;background:none;border:0;text-align:left;overflow-wrap:break-word;font:clamp(16px,1.3vw,19px)/1.42 var(--body);color:rgba(236,232,226,.86);cursor:pointer;transition:color .3s,opacity .3s}
+.st.a{text-align:right}
+.st:hover{color:var(--ink)}
+.ab{display:block;margin-bottom:10px;font:500 10px/1 var(--display);letter-spacing:.24em;color:var(--muted)}
+.pair.l .st.b,.pair.r .st.a{opacity:.32}
+.scale{grid-column:1/-1;display:flex;align-items:flex-start;justify-content:center;gap:clamp(14px,2.4vw,30px);position:relative}
+.scale::before{content:"";position:absolute;left:50%;top:20px;width:min(420px,70%);height:1px;background:var(--line);transform:translate(-50%,-50%);z-index:-1}
+.dot{--s:22px;width:var(--s);height:var(--s);border-radius:50%;border:1px solid rgba(236,232,226,.55);background:var(--bg);padding:0;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.dot[data-v="0"],.dot[data-v="4"]{--s:40px}.dot[data-v="1"],.dot[data-v="3"]{--s:30px}
+.opt{display:grid;grid-template-rows:40px auto;justify-items:center;align-items:center;align-content:start;gap:10px;width:clamp(44px,5vw,64px);cursor:pointer}
+.opt small{align-self:start;font:italic 11px/1.2 Georgia,serif;color:rgba(236,232,226,.55);text-align:center;white-space:nowrap}
+.dot:hover{border-color:var(--ink);transform:scale(1.06)}
+.dot.on{background:var(--ink);border-color:var(--ink)}
+.dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.legend{grid-column:1/-1;display:flex;justify-content:center;gap:min(300px,40vw);margin-top:-24px;font:italic 12px Georgia,serif;color:rgba(236,232,226,.35)}
+.nav{display:flex;justify-content:center;margin-top:clamp(28px,6vh,56px)}
+.back{background:none;border:0;color:rgba(236,232,226,.4);font:500 10px var(--display);letter-spacing:.2em;text-transform:uppercase;cursor:pointer;padding:8px 12px}
+.back:hover{color:var(--ink)}.back[hidden]{display:none}
+/* a pause: picture on top, question, seven answers */
+.pic{width:min(100%,880px);aspect-ratio:16/9;margin:0 auto clamp(22px,4vh,36px);background:#1a1a1a center/cover no-repeat;display:grid;place-items:center;
+  font:italic 13px Georgia,serif;color:rgba(236,232,226,.3);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.opts{list-style:none;margin:clamp(22px,4vh,34px) auto 0;padding:0;max-width:880px;border-top:1px solid var(--line)}
+.opts button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:rgba(236,232,226,.82);
+  font:clamp(15px,1.1vw,17px)/1.42 var(--body);padding:14px 4px;cursor:pointer;transition:color .2s}
+.opts button:hover,.opts button:focus-visible{color:var(--ink);outline:none}
+.opts button.on{color:var(--ink)}
+/* result */
+.res h1{font-size:clamp(30px,4.4vw,64px);text-transform:uppercase;letter-spacing:-.04em}
+.res .sub{margin:14px auto 0;text-align:center;color:rgba(236,232,226,.6)}
+.rows{max-width:560px;margin:clamp(28px,5vh,48px) auto 0;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:8.5em 1fr 3em;align-items:center;gap:14px;font-size:14px;color:rgba(236,232,226,.75)}
+.row .t{height:1px;background:var(--line);position:relative}.row .t i{position:absolute;left:0;top:-1px;height:3px;background:var(--ink)}
+.row b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:26px;min-height:50px;padding:0 22px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:#151515;font:700 15px var(--body);cursor:pointer}
+.btn:hover{background:var(--accent);border-color:var(--accent)}
+
+/* welcome */
+/* welcome: looks like a Telegram chat with Lina */
+.chat{max-width:520px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:18px}
+.msgs{display:grid;grid-template-columns:36px 1fr;column-gap:10px;align-items:end}
+.msgs .av{grid-column:1;grid-row:1;align-self:end;width:36px;height:36px;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .3s}
+.msgs .av.on{opacity:1}
+.bubbles{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.bub{position:relative;max-width:min(100%,430px);padding:9px 14px 8px;border-radius:18px;background:#222222;color:#ece8e2;font:15.5px/1.4 var(--body);
+  animation:pop .35s cubic-bezier(.2,.8,.2,1) both}
+.bub b{display:block;margin-bottom:2px;font:600 13px/1.2 var(--body);color:#8dbce0}
+.bub time{float:right;margin:8px 0 -4px 12px;font-size:11px;line-height:1;color:rgba(236,232,226,.38)}
+.bub.last{border-bottom-left-radius:6px}
+.bub.last::before{content:"";position:absolute;left:-7px;bottom:0;width:14px;height:14px;background:radial-gradient(circle at 0 0,transparent 13.5px,#222222 14px)}
+.outs{display:flex;flex-direction:column;align-items:flex-end;margin-top:-10px}
+.outs:empty{display:none}
+.bub.out{align-self:flex-end;background:#ece8e2;color:#151515;border-bottom-right-radius:6px;border-bottom-left-radius:18px}
+.bub.out time{color:rgba(21,21,21,.45)}
+.typing{display:flex;gap:4px;padding:13px 16px;border-radius:18px;background:#222222;width:max-content}
+.typing i{width:6px;height:6px;border-radius:50%;background:rgba(236,232,226,.5);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+.composer{display:flex;gap:8px;align-items:center;opacity:0;transition:opacity .4s}
+.composer.on{opacity:1}
+.composer input{flex:1;height:48px;padding:0 18px;border-radius:999px;border:1px solid rgba(236,232,226,.18);background:#1c1c1c;color:var(--ink);font:16px var(--body);outline:none}
+.composer input:focus{border-color:rgba(236,232,226,.5)}
+.composer input::placeholder{color:rgba(236,232,226,.38)}
+.composer input.bad{border-color:#ffad8a;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.send{width:48px;height:48px;flex:none;border-radius:50%;border:0;background:#ece8e2;color:#151515;display:grid;place-items:center;cursor:pointer;transition:background .2s}
+.send:hover{background:var(--accent)}
+.send svg{width:20px;height:20px}
+.proto{margin:40px auto 0;max-width:100%;font-size:12px;color:rgba(236,232,226,.5)}
+.proto summary{cursor:pointer;text-align:center;font:italic 12px Georgia,serif}
+.tw{overflow-x:auto;margin-top:12px;border:1px solid var(--line)}
+.tw table{border-collapse:collapse;font:12px/1.3 var(--body);color:rgba(236,232,226,.8)}
+.tw th,.tw td{border:1px solid var(--line);padding:6px 8px;white-space:nowrap;text-align:left}
+.tw th{color:var(--muted);font-weight:400}
+@media (max-width:760px){
+  .stage:has(.chat){align-content:end;padding-bottom:6px}
+  .bub{font-size:15px}
+  .top{grid-template-columns:1fr}.top b{display:none}.top i{text-align:center;font-size:11px}
+  .stage{align-content:start;padding-top:26px}
+  h1{font-size:22px}
+  .pair{grid-template-columns:1fr 1fr;column-gap:10px;row-gap:0;margin-top:22px}
+  .st,.st.a{padding:13px 12px;border:1px solid var(--line);border-radius:14px;font-size:clamp(13px,3.6vw,14px);line-height:1.38;transition:color .3s,opacity .3s,border-color .3s}
+  .st.a{text-align:left}.st.b{text-align:right}
+  .pair.l .st.a,.pair.r .st.b{border-color:rgba(236,232,226,.6)}
+  .scale{margin-top:20px;gap:0;justify-content:space-between}
+  .scale::before{width:80%;top:22px}
+  .opt{width:20%;grid-template-rows:44px auto}
+  .dot[data-v="0"],.dot[data-v="4"]{--s:44px}.dot[data-v="1"],.dot[data-v="3"]{--s:34px}.dot[data-v="2"]{--s:26px}
+  .opt small{font-size:10.5px;white-space:normal;line-height:1.25}
+  .pic{aspect-ratio:4/3;width:calc(100% + 2*max(4vw,24px));margin-inline:calc(-1*max(4vw,24px));box-shadow:none}
+  .opts button{padding:12px 2px;font-size:14.5px}
+}
+@media (prefers-reduced-motion:reduce){.screen,.screen.leave{animation:none}.track i{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top"><b>EIDOS</b><i>εἶδος — чиста ідея, образ, сутність</i><b>LINATUMAN</b></header>
+  <div class="bar" aria-hidden="true"><div class="track"><i id="prog" style="width:0"></i></div><span id="count">1 / 28</span></div>
+  <section class="stage" id="stage" aria-live="polite"></section>
+</main>
+<script>
+{
+const ITEMS=[{"type": "pair", "block": {"n": 1, "title": "Що тебе рухає", "q": "Що з цього більше схоже на тебе?"}, "n": 1, "a": {"t": "Я витрачу більше часу, але результат моєї роботи має бути ідеальним.", "r": "remis"}, "b": {"t": "Мені швидко стає нудно від того, що вже популярне. Мене тягне до нового.", "r": "rozv"}}, {"type": "pair", "block": {"n": 1, "title": "Що тебе рухає", "q": "Що з цього більше схоже на тебе?"}, "n": 2, "a": {"t": "Коли людина проживає кризові моменти, мені хочеться бути поруч, поки вона сама не знайде вихід.", "r": "provid"}, "b": {"t": "Мені важливо докопатися, чому щось не працює, і полагодити саму причину.", "r": "arch"}}, {"type": "pair", "block": {"n": 1, "title": "Що тебе рухає", "q": "Що з цього більше схоже на тебе?"}, "n": 3, "a": {"t": "В роботі мене бісить хаос, я створю систему, яка все впорядкує.", "r": "metod"}, "b": {"t": "Я не зможу промовчати, якщо бачу проблему.", "r": "provok"}}, {"type": "pair", "block": {"n": 1, "title": "Що тебе рухає", "q": "Що з цього більше схоже на тебе?"}, "n": 4, "a": {"t": "Я показую власним прикладом, що життя може бути різним, не боюся бути вразливим.", "r": "drug"}, "b": {"t": "Мені важливо, щоб мою роботу впізнавали з першого погляду.", "r": "remis"}}, {"type": "pair", "block": {"n": 1, "title": "Що тебе рухає", "q": "Що з цього більше схоже на тебе?"}, "n": 5, "a": {"t": "Мені приємно, коли мої ідеї та формулювання підхоплюють інші.", "r": "metod"}, "b": {"t": "Завдяки своїй роботі я знаходжу людей, з якими ми на одній хвилі.", "r": "drug"}}, {"type": "pair", "block": {"n": 2, "title": "Як тебе бачать інші", "q": "Що з цього більше схоже на тебе?"}, "n": 6, "a": {"t": "Після моїх слів люди або дякують, або ображаються.", "r": "provok"}, "b": {"t": "Я краще покажу готовий результат, ніж розповідатиму, як його роблю.", "r": "remis"}}, {"type": "pair", "block": {"n": 2, "title": "Як тебе бачать інші", "q": "Що з цього більше схоже на тебе?"}, "n": 7, "a": {"t": "Знайомі постійно питають у мене, на що нове варто звернути увагу.", "r": "rozv"}, "b": {"t": "Я відчуваю, коли людині погано, навіть якщо вона усміхається.", "r": "provid"}}, {"type": "pair", "block": {"n": 2, "title": "Як тебе бачать інші", "q": "Що з цього більше схоже на тебе?"}, "n": 8, "a": {"t": "Люди кажуть, що зі мною легко бути собою.", "r": "drug"}, "b": {"t": "Я одразу бачу, що в чужій роботі можна зробити краще.", "r": "metod"}}, {"type": "pair", "block": {"n": 2, "title": "Як тебе бачать інші", "q": "Що з цього більше схоже на тебе?"}, "n": 9, "a": {"t": "На просте питання я можу відповісти лекцією про те, з чого все почалося.", "r": "arch"}, "b": {"t": "Коли розмова ходить по колу, мене це виснажує, і я намагаюся повернути її до суті.", "r": "metod"}}, {"type": "pair", "block": {"n": 2, "title": "Як тебе бачать інші", "q": "Що з цього більше схоже на тебе?"}, "n": 10, "a": {"t": "Навколо мене швидко збирається компанія, де всі свої.", "r": "drug"}, "b": {"t": "У розмові я більше слухаю і питаю, ніж раджу.", "r": "provid"}}, {"type": "pause", "name": "Музей", "q": "Ти в музеї. Біля чого ти затримаєшся найдовше?", "opts": [{"t": "Біля експоната, який змінив хід історії. Цікаво, як усе склалося б без нього.", "r": "arch"}, {"t": "Біля мапи музею на вході. Спершу хочу зрозуміти, як усе влаштовано і в якому порядку дивитися.", "r": "metod"}, {"t": "Біля картини, до якої я підходжу впритул і розглядаю кожен мазок, насолоджуючись рівнем майстерності автора.", "r": "remis"}, {"t": "Біля людини, яка вже пів години стоїть перед певною картиною. Цікаво, що зараз відбувається в неї всередині.", "r": "provid"}, {"t": "Біля стіни, де відвідувачі залишають записки про свої історії. Хочеться дописати туди свою.", "r": "drug"}, {"t": "Біля картини, через яку колись стався скандал і її знімали зі стіни.", "r": "provok"}, {"t": "Біля інсталяції, яку виставили вчора і про яку ще ніхто не встиг написати.", "r": "rozv"}]}, {"type": "pair", "block": {"n": 3, "title": "За чим до тебе приходять", "q": "Що тобі частіше кажуть клієнти?"}, "n": 11, "a": {"t": "«Я куплю все, що ти запустиш, бо мені подобається бути частиною твого світу»", "r": "drug"}, "b": {"t": "«Поки всі панікують, ти спокійно пояснюєш, що відбувається і чим це закінчиться»", "r": "arch"}}, {"type": "pair", "block": {"n": 3, "title": "За чим до тебе приходять", "q": "Що тобі частіше кажуть клієнти?"}, "n": 12, "a": {"t": "«Завдяки твоїй підказці ми почали раніше за конкурентів і зібрали всі вершки»", "r": "rozv"}, "b": {"t": "«Було неприємно, але дякую за чесність»", "r": "provok"}}, {"type": "pair", "block": {"n": 3, "title": "За чим до тебе приходять", "q": "Що тобі частіше кажуть клієнти?"}, "n": 13, "a": {"t": "«Такої якості я більше ніде не знайду, тому чекатиму на тебе скільки треба»", "r": "remis"}, "b": {"t": "«Наші розмови допомогли мені нарешті зрозуміти, чого я хочу»", "r": "provid"}}, {"type": "pair", "block": {"n": 3, "title": "За чим до тебе приходять", "q": "Що тобі частіше кажуть клієнти?"}, "n": 14, "a": {"t": "«Ти та людина, з якою не страшно проходити зміни»", "r": "provid"}, "b": {"t": "«З тобою хаос у голові перетворюється на зрозумілу картину»", "r": "metod"}}, {"type": "pair", "block": {"n": 4, "title": "Що тобі заважає", "q": "Що з цього тобі більш знайоме?"}, "n": 15, "a": {"t": "Люди часто не розуміють моїх ідей, поки їх не почнуть робити всі.", "r": "rozv"}, "b": {"t": "Мені ніяково брати гроші з людей, які стали мені близькими.", "r": "drug"}}, {"type": "pair", "block": {"n": 4, "title": "Що тобі заважає", "q": "Що з цього тобі більш знайоме?"}, "n": 16, "a": {"t": "Мені важко делегувати, бо ніхто не зробить на такому рівні, як я.", "r": "remis"}, "b": {"t": "Через мою прямолінійність люди іноді тримають дистанцію.", "r": "provok"}}, {"type": "pair", "block": {"n": 4, "title": "Що тобі заважає", "q": "Що з цього тобі більш знайоме?"}, "n": 17, "a": {"t": "Мені здається, що я нічого особливого не роблю, просто слухаю.", "r": "provid"}, "b": {"t": "Я пояснюю логікою там, де людям важливіші емоції.", "r": "arch"}}, {"type": "pair", "block": {"n": 4, "title": "Що тобі заважає", "q": "Що з цього тобі більш знайоме?"}, "n": 18, "a": {"t": "Я втомлююся постійно тримати планку сміливої людини, але знизити її не можу.", "r": "provok"}, "b": {"t": "Люди ображаються на мою критику, хоча я просто хочу, щоб усе працювало краще.", "r": "metod"}}, {"type": "pair", "block": {"n": 4, "title": "Що тобі заважає", "q": "Що з цього тобі більш знайоме?"}, "n": 19, "a": {"t": "Людям складно зрозуміти мене з першого разу.", "r": "arch"}, "b": {"t": "Щойно я ставлю проєкт на рейки, мені стає нудно, і я вже думаю як підхопити новий тренд.", "r": "rozv"}}, {"type": "pause", "name": "Нове місто", "q": "Ти на один день у новому місті. Як краще його дослідити?", "opts": [{"t": "Записатися на екскурсію з гідом, який розкаже історію міста.", "r": "arch"}, {"t": "Скласти собі зручну схему: що подивитися, де поїсти і як пересуватися між локаціями.", "r": "metod"}, {"t": "Знайти, чим славиться місто, і спробувати найкращу версію цього.", "r": "remis"}, {"t": "Посидіти десь у людному місці, поспостерігати за місцевими й відчути, чим вони живуть.", "r": "provid"}, {"t": "Знайти місця, де збираються люди, близькі мені по духу.", "r": "drug"}, {"t": "Піти в райони, куди не ходять туристи, щоб побачити справжнє місто.", "r": "provok"}, {"t": "Пошукати те, чого в нас ще немає, і привезти цю ідею з собою.", "r": "rozv"}]}, {"type": "pair", "block": {"n": 5, "title": "Яка робота тебе живить", "q": "Що з цього тобі цікавіше робити?"}, "n": 20, "a": {"t": "Ставити незручні питання, на які людина давно боїться собі відповісти.", "r": "provok"}, "b": {"t": "Бути поруч, коли в людини все перевертається з ніг на голову.", "r": "provid"}}, {"type": "pair", "block": {"n": 5, "title": "Яка робота тебе живить", "q": "Що з цього тобі цікавіше робити?"}, "n": 21, "a": {"t": "Відточувати свою справу до рівня, якого немає ні в кого.", "r": "remis"}, "b": {"t": "Пробувати нове раніше за інших і ділитися знахідками.", "r": "rozv"}}, {"type": "pair", "block": {"n": 5, "title": "Яка робота тебе живить", "q": "Що з цього тобі цікавіше робити?"}, "n": 22, "a": {"t": "Відверто говорити про проблеми, які в моїй сфері замовчують.", "r": "provok"}, "b": {"t": "Пояснювати, як усе влаштовано, на прикладах з історії, економіки чи психології.", "r": "arch"}}, {"type": "pair", "block": {"n": 5, "title": "Яка робота тебе живить", "q": "Що з цього тобі цікавіше робити?"}, "n": 23, "a": {"t": "Вибудовувати стратегію на роки вперед.", "r": "arch"}, "b": {"t": "Розповідати свою історію так, щоб інші впізнавали в ній себе.", "r": "drug"}}, {"type": "pair", "block": {"n": 5, "title": "Яка робота тебе живить", "q": "Що з цього тобі цікавіше робити?"}, "n": 24, "a": {"t": "Доводити роботу до ідеалу власними руками.", "r": "remis"}, "b": {"t": "Створювати системи й інструкції, якими люди зможуть користуватися без мене.", "r": "metod"}}, {"type": "pair", "block": {"n": 6, "title": "Як тобі найкраще працюється", "q": "Коли тобі найкраще працюється?"}, "n": 25, "a": {"t": "Коли мене ніхто не смикає і можна повністю зануритися в роботу.", "r": "remis"}, "b": {"t": "Коли є час спокійно все обдумати і побачити картину цілком.", "r": "arch"}}, {"type": "pair", "block": {"n": 6, "title": "Як тобі найкраще працюється", "q": "Коли тобі найкраще працюється?"}, "n": 26, "a": {"t": "Коли ідею можна швидко перевірити, не чекаючи ідеальних умов.", "r": "rozv"}, "b": {"t": "Коли я працюю з однією людиною і можу приділити їй усю увагу.", "r": "provid"}}, {"type": "pair", "block": {"n": 6, "title": "Як тобі найкраще працюється", "q": "Коли тобі найкраще працюється?"}, "n": 27, "a": {"t": "Коли можна говорити як є, без цензури й обережних формулювань.", "r": "provok"}, "b": {"t": "Коли навколо теплі стосунки і люди, з якими мені добре.", "r": "drug"}}, {"type": "pair", "block": {"n": 6, "title": "Як тобі найкраще працюється", "q": "Коли тобі найкраще працюється?"}, "n": 28, "a": {"t": "Коли я працюю над тим, чого ще ніхто не робив.", "r": "rozv"}, "b": {"t": "Коли є чітка мета і план, як до неї дійти.", "r": "metod"}}, {"type": "pause", "name": "Зомбі-апокаліпсис", "q": "Почався зомбі-апокаліпсис. Залишилась тільки твоя група друзів. Що робиш ти?", "opts": [{"t": "Згадую, як люди виходили з епідемій раніше, і шукаю, що спрацює зараз.", "r": "arch"}, {"t": "Розписую, хто що робить: хто стоїть на варті, хто шукає їжу, хто готує.", "r": "metod"}, {"t": "Сиджу в кутку й годинами щось майструю: ножі, пастки, замки.", "r": "remis"}, {"t": "Відводжу вбік того, хто ось-ось зірветься, і даю йому виговоритися.", "r": "provid"}, {"t": "Влаштовую маленькі свята навіть посеред апокаліпсису: день народження, спільну вечерю, розмови біля вогнища.", "r": "drug"}, {"t": "Штовхаю всіх діяти, коли група застигла від страху.", "r": "provok"}, {"t": "Ходжу на вилазки в місто, знаю всі короткі шляхи і де що можна знайти.", "r": "rozv"}]}], PICS={"Музей": "home-assets/pause-museum.webp", "Нове місто": "home-assets/pause-city.webp", "Зомбі-апокаліпсис": "home-assets/pause-zombie.webp"}, ME="lina-tuman.webp";
+const NAME={arch:"Архітектор",drug:"Друг",metod:"Методолог",provok:"Провокатор",provid:"Провідник",remis:"Ремісник",rozv:"Розвідник"};
+const ROLES=Object.keys(NAME);
+const LAB=["← точно це","","ні те, ні те","","точно це →"];
+const FORBID=[["arch","metod"],["drug","provid"]];
+const stage=document.getElementById("stage"),prog=document.getElementById("prog"),count=document.getElementById("count");
+const TOTAL=ITEMS.filter(x=>x.type==="pair").length;
+const ans=new Array(ITEMS.length).fill(null);
+let i=-1,uname="";
+/* ---- progress to the sheet and Telegram (netlify/functions/quiz-progress.js) ---- */
+const KEY={arch:"architect",remis:"craft",drug:"friend",provid:"guide",metod:"method",provok:"provoker",rozv:"scout"};
+const SID=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+let finished=false,pushT=null;
+function scores(){const sc=Object.fromEntries(ROLES.map(r=>[r,0])),tb=Object.fromEntries(ROLES.map(r=>[r,0]));
+  ITEMS.forEach((it,k)=>{const v=ans[k];if(v===null)return;if(it.type==="pair"){sc[it.a.r]+=4-v;sc[it.b.r]+=v}else tb[it.opts[v].r]++});
+  const order=ROLES.slice().sort((x,y)=>{const d=sc[y]-sc[x];return Math.abs(d)<=2&&tb[y]!==tb[x]?tb[y]-tb[x]:d});
+  const dom=order[0],bad=r=>FORBID.some(([a,b])=>(a===dom&&b===r)||(b===dom&&a===r)),sec=order.slice(1).find(r=>!bad(r));
+  return {sc,order,dom,sec}}
+function answered(){return ITEMS.filter((it,k)=>it.type==="pair"&&ans[k]!==null).length}
+function cells(){return ITEMS.map((it,k)=>{const v=ans[k];if(v===null)return "";
+  if(it.type==="pair"){if(v===2)return "ні те, ні те";const r=v<2?it.a.r:it.b.r;return (v===0||v===4?"точно ":"скоріше ")+NAME[r]}
+  return NAME[it.opts[v].r]})}
+function cols(){let n=0;return ITEMS.map(it=>it.type==="pair"?`${++n}. ${NAME[it.a.r]} / ${NAME[it.b.r]}`:"Пауза: "+it.name)}
+function payload(status,fin){const s=scores();
+  return {id:SID,name:uname,status,final:!!fin,dom:fin?KEY[s.dom]:"",sec:fin?KEY[s.sec]:"",
+    ranking:fin?[s.dom,s.sec,...s.order.filter(r=>r!==s.dom&&r!==s.sec)].map(r=>KEY[r]):[],
+    percents:Object.fromEntries(ROLES.map(r=>[KEY[r],Math.round(s.sc[r]/32*100)])),answers:cells(),cols:cols()}}
+function send(p,beacon){const body=JSON.stringify(p);
+  try{if(beacon&&navigator.sendBeacon){navigator.sendBeacon("/api/quiz-progress",new Blob([body],{type:"application/json"}));return Promise.resolve()}
+    return fetch("/api/quiz-progress",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{})}catch(e){return Promise.resolve()}}
+function statusNow(){const a=answered();return a?`відповів на ${a} з ${TOTAL}`:"почав"}
+let lastPush=0;
+function schedule(){if(!uname||finished)return;clearTimeout(pushT);const now=()=>{lastPush=Date.now();send(payload(statusNow()))};
+  if(Date.now()-lastPush>8000)now();else pushT=setTimeout(now,1500)}
+addEventListener("pagehide",()=>{if(uname&&!finished){clearTimeout(pushT);send(payload("зупинився, "+statusNow()),true)}});
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+/* keep one- and two-letter words with the next word */
+const SHORT=/^(?:[А-ЩЬЮЯҐЄІЇа-щьюяґєії]{1,2}|від|для|без|про|при|над|під|між|щоб|або|але|чи)$/i;
+const nb=s=>esc(s).replace(/(?<=^|[\s «(])([А-ЩЬЮЯҐЄІЇа-щьюяґєії’']+)\s(?=\S)/g,(m,w)=>SHORT.test(w)?w+" ":m);
+function done(){return ITEMS.slice(0,i).filter(x=>x.type==="pair").length}
+function bar(){const d=ITEMS[i]&&ITEMS[i].type==="pair"?done()+1:done();prog.style.width=(done()/TOTAL*100)+"%";count.textContent=i>=ITEMS.length?"":`${Math.min(d,TOTAL)} / ${TOTAL}`}
+function swap(html,after){
+  const old=stage.firstElementChild;
+  const put=()=>{stage.innerHTML=html;after&&after();fitH();window.scrollTo({top:0})};
+  if(old){old.classList.add("leave");setTimeout(put,230)}else put()}
+function render(){
+  if(i<0)return welcome();
+  document.querySelector(".bar").style.visibility="";
+  bar();
+  if(i>=ITEMS.length)return result();
+  const it=ITEMS[i];
+  if(it.type==="pair"){
+    const v=ans[i];
+    swap(`<div class="screen"><h1>${nb(it.block.q)}</h1>
+      <div class="pair ${v===null?"":v<2?"l":v>2?"r":""}" id="pair">
+        <button class="st a" data-v="0">${nb(it.a.t)}</button><button class="st b" data-v="4">${nb(it.b.t)}</button>
+        <div class="scale" role="radiogroup" aria-label="Наскільки ближче ліве чи праве твердження">
+          ${[0,1,2,3,4].map(k=>`<label class="opt"><button class="dot${v===k?" on":""}" data-v="${k}" role="radio" aria-checked="${v===k}" aria-label="${["Точно ліве","Скоріше ліве","Ні те, ні те","Скоріше праве","Точно праве"][k]}"></button><small>${LAB[k]}</small></label>`).join("")}
+        </div>
+        
+      </div>
+      <div class="nav"><button class="back" ${i?"":"hidden"}>← назад</button></div></div>`,()=>{
+      stage.querySelectorAll(".dot,.st").forEach(d=>d.onclick=()=>pick(+d.dataset.v));
+      stage.querySelector(".back").onclick=back})}
+  else{
+    const v=ans[i];
+    swap(`<div class="screen"><div class="pic" style="${PICS[it.name]?`background-image:url(${PICS[it.name]})`:""}">${PICS[it.name]?"":`картинка для паузи «${esc(it.name)}»`}</div>
+      <h1 class="wide">${nb(it.q)}</h1>
+      <ul class="opts">${it.opts.map((o,k)=>`<li><button class="${v===k?"on":""}" data-k="${k}">${nb(o.t)}</button></li>`).join("")}</ul>
+      <div class="nav"><button class="back">← назад</button></div></div>`,()=>{
+      stage.querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.k;schedule();b.classList.add("on");setTimeout(()=>{i++;render()},260)});
+      stage.querySelector(".back").onclick=back})}
+}
+function fitH(){if(!matchMedia("(max-width:760px)").matches)return;const h=stage.querySelector("h1");if(!h)return;
+  const maxL=h.classList.contains("wide")?2:1;h.style.fontSize="";const lh=()=>parseFloat(getComputedStyle(h).lineHeight);
+  const minF=maxL>1?18:15;let f=parseFloat(getComputedStyle(h).fontSize);while(f>minF&&h.getBoundingClientRect().height>lh()*maxL+2){f-=.5;h.style.fontSize=f+"px"}}
+addEventListener("resize",fitH);
+function pick(v){
+  ans[i]=v;schedule();const p=document.getElementById("pair");p.className="pair "+(v<2?"l":v>2?"r":"");
+  stage.querySelectorAll(".dot").forEach(d=>{const on=+d.dataset.v===v;d.classList.toggle("on",on);d.setAttribute("aria-checked",on)});
+  setTimeout(()=>{i++;render()},480)}
+function back(){if(i>0){i--;render()}}
+function welcome(){
+  document.querySelector(".bar").style.visibility="hidden";
+  const t=new Date().toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"});
+  const MS=["Aloha, рада тебе бачити","Мене звати Ліна Туман, я маркетолог, продюсер і автор цього тесту. Люблю задротити в сенси, досліджувати людей і катати на мото.","А тебе як звати?"];
+  swap(`<div class="screen chat"><div class="msgs"><img class="av" id="av" src="${ME}" alt="Ліна Туман" width="36" height="36"><div class="bubbles" id="bubs"></div></div><div class="outs" id="outs"></div>
+    <form class="composer" id="nameForm" novalidate><input id="uname" name="name" autocomplete="given-name" maxlength="60" placeholder="Напиши своє ім'я" value="${esc(uname)}" aria-label="Твоє ім'я">
+      <button class="send" type="submit" aria-label="Надіслати"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg></button></form></div>`,()=>{
+    const bubs=document.getElementById("bubs"),av=document.getElementById("av"),f=document.getElementById("nameForm"),inp=document.getElementById("uname");
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* reading pace: about 4 words a second plus a pause, so people can actually read each message */
+    const readMs=txt=>Math.min(3200,Math.max(900,txt.split(/\s+/).length*260+500));
+    const bubble=(html,last)=>{const d=document.createElement("div");d.className="bub"+(last?" last":"");d.innerHTML=html+`<time>${t}</time>`;bubs.querySelectorAll(".bub.last").forEach(x=>x.classList.remove("last"));bubs.append(d)};
+    const say=(list,done)=>{let k=0;const step=()=>{const ty=document.createElement("div");ty.className="typing";ty.innerHTML="<i></i><i></i><i></i>";bubs.append(ty);av.classList.add("on");
+      const prev=k?list[k-1].txt:"";setTimeout(()=>{ty.remove();bubble((list[k].name?"<b>Ліна Туман</b>":"")+nb(list[k].txt),k===list.length-1);k++;
+        if(k<list.length)setTimeout(step,200);else setTimeout(done,list===MS2?readMs(list[k-1].txt):0)},k?Math.max(700,readMs(prev)-200):700)};step()};
+    const MS1=MS.map((x,k)=>({txt:x,name:k===0}));let MS2;
+    const ready=()=>{av.classList.add("on");f.classList.add("on");if(matchMedia("(hover:hover)").matches)inp.focus()};
+    if(reduce){MS1.forEach((m,k)=>bubble((m.name?"<b>Ліна Туман</b>":"")+nb(m.txt),k===MS1.length-1));ready()}else say(MS1,ready);
+    inp.oninput=()=>inp.classList.remove("bad");
+    f.onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v){inp.classList.remove("bad");void inp.offsetWidth;inp.classList.add("bad");inp.focus();return}
+      uname=v;lastPush=Date.now();send(payload("почав"));const o=document.createElement("div");o.className="bub out";o.innerHTML=esc(v)+`<time>${t}</time>`;
+      /* her name goes into the chat flow, then Lina answers below it */
+      const outs=document.createElement("div");outs.className="outs";outs.append(o);document.querySelector(".chat .msgs").after(outs);
+      inp.value="";f.classList.remove("on");f.style.pointerEvents="none";inp.blur();
+      const m2=document.createElement("div");m2.className="msgs";m2.innerHTML=`<img class="av" src="${ME}" alt="" width="36" height="36"><div class="bubbles"></div>`;outs.after(m2);
+      document.querySelectorAll(".chat .msgs")[0].querySelector(".av").classList.remove("on");
+      const bubs2=m2.querySelector(".bubbles"),av2=m2.querySelector(".av");
+      MS2=[{txt:"Приємно познайомитись, "+v},{txt:"Бажаю тобі кайфанути від результатів тесту"}];
+      const go=()=>{i=0;render()};
+      if(reduce){setTimeout(go,150);return}
+      setTimeout(()=>{bubsRef=bubs2;avRef=av2;sayTo(bubs2,av2,MS2,go)},600)}
+    const sayTo=(box,a2,list,done)=>{let k=0;const step=()=>{const ty=document.createElement("div");ty.className="typing";ty.innerHTML="<i></i><i></i><i></i>";box.append(ty);a2.classList.add("on");
+      const prev=k?list[k-1].txt:"";setTimeout(()=>{ty.remove();const d=document.createElement("div");d.className="bub"+(k===list.length-1?" last":"");box.querySelectorAll(".bub.last").forEach(x=>x.classList.remove("last"));
+        d.innerHTML=nb(list[k].txt)+`<time>${t}</time>`;box.append(d);k++;if(k<list.length)setTimeout(step,200);else setTimeout(done,readMs(list[k-1].txt)+400)},k?Math.max(700,readMs(prev)-200):900)};step()};
+    let bubsRef,avRef;
+  })}
+
+/* the row that goes to the sheet: name first, then every answer, then the result */
+/* one row per person in the sheet: who, how it ended, the result, then every answer in plain words */
+function sheetRow(dom,sec,sc,status){
+  const cells=ITEMS.map((it,k)=>{const v=ans[k];if(v===null)return "";
+    if(it.type==="pair"){if(v===2)return "ні те, ні те";const r=v<2?it.a.r:it.b.r;return (v===0||v===4?"точно ":"скоріше ")+NAME[r]}
+    return NAME[it.opts[v].r]});
+  const order=dom?ROLES.slice().sort((x,y)=>sc[y]-sc[x]):[];
+  return [new Date().toLocaleString("uk-UA",{timeZone:"Europe/Kyiv"}),uname,status,dom?NAME[dom]:"",sec?NAME[sec]:"",order.map(r=>NAME[r]+" "+Math.round(sc[r]/32*100)+"%").join(", "),...cells]}
+function sheetHead(){let q=0;return ["Дата і час","Ім'я","Статус","Домінантна","Доповнююча","Усі ролі",...ITEMS.map(it=>it.type==="pair"?`${++q}. ${NAME[it.a.r]} / ${NAME[it.b.r]}`:"Пауза: "+it.name)]}
+function result(){
+  finished=true;clearTimeout(pushT);const s=scores();
+  prog.style.width="100%";count.textContent="";
+  swap(`<div class="screen res"><h1>${nb("Рахую твій результат")}</h1></div>`);
+  const rank=[s.dom,s.sec,...s.order.filter(r=>r!==s.dom&&r!==s.sec)].map(r=>KEY[r]).join(",");
+  const go=()=>{location.href=`index.html?result=${KEY[s.dom]}-${KEY[s.sec]}&rank=${rank}`};
+  /* wait for the sheet and Telegram, but never longer than 3 seconds */
+  Promise.race([send(payload("завершив",true)),new Promise(r=>setTimeout(r,3000))]).then(go,go)}
+document.addEventListener("keydown",e=>{const it=ITEMS[i];if(!it||it.type!=="pair")return;
+  const k={"1":0,"2":1,"3":2,"4":3,"5":4}[e.key];if(k!==undefined)pick(k)});
+render();
+}
+</script>
+<script>
+/* one anonymous "visit" row in the Funnel tab, like the old site did */
+try{var b=JSON.stringify({step:0,total:0,event:"visit"});navigator.sendBeacon?navigator.sendBeacon("/api/track-event",new Blob([b],{type:"application/json"})):fetch("/api/track-event",{method:"POST",body:b,keepalive:true})}catch(e){}
+</script>
+</body>
+</html>
