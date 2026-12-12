@@ -1,12 +1,13 @@
 // Records every person who takes the new EIDOS test, one row per person in
 // the "Відповіді" tab of the same Google Sheet (see _sheets.js), and sends
-// Lina a Telegram message when someone finishes.
+// Lina a Telegram message when someone finishes or drops out.
 //
 // The page (test.html) calls this:
 //   - when the person types their name (status "почав"),
 //   - a moment after each answer (status "відповів на N з 28"),
 //   - when the tab is closed before the end (status "зупинився, ..."),
-//   - at the end (status "завершив", final: true) - then the Telegram message goes out.
+//   - at the end (status "завершив", final: true).
+// Telegram gets a message at the end, and also when someone closes the test before the end ("не пройшов").
 // Every call carries the same random id, so the Apps Script updates that
 // person's row instead of adding a new one.
 //
@@ -49,27 +50,31 @@ exports.handler = async (event) => {
   const values = [id, when, name, status, dom ? ROLE_NAMES[dom] : "", sec ? ROLE_NAMES[sec] : "", allRoles, ...answers];
   const header = ["ID", "Дата і час", "Ім'я", "Статус", "Домінантна", "Доповнююча", "Усі ролі", ...cols];
 
+  // The Apps Script answers with the row it wrote; row 1 is the header, so row N is person number N-1.
+  let row = 0;
   try {
-    await upsertRow("Відповіді", id, values, header);
+    const res = await upsertRow("Відповіді", id, values, header);
+    row = Number(res && res.row) || 0;
   } catch (e) {
     console.error("EIDOS quiz-progress sheet write failed:", e.message);
   }
 
-  if (final && dom && sec) {
+  // Telegram: one message when the person finishes, and one when they close the test before the end.
+  const done = final && dom && sec;
+  const dropped = !final && status.startsWith("зупинився");
+  if (done || dropped) {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
     if (!botToken || !chatId) {
       console.error("EIDOS quiz-progress: missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID");
     } else {
       const origin = process.env.URL || "https://linatuman.com";
-      const page = `${origin}/index.html?result=${dom}-${sec}&rank=${ranking.join(",")}`;
+      const page = done ? `${origin}/index.html?result=${dom}-${sec}&rank=${ranking.join(",")}` : "";
       const text = [
-        "EIDOS: хтось пройшов тест",
+        row > 1 ? `EIDOS №${row - 1}` : "EIDOS",
         `Ім'я: ${name}`,
-        `Домінантна: ${ROLE_NAMES[dom]}`,
-        `Доповнююча: ${ROLE_NAMES[sec]}`,
-        allRoles ? `Усі ролі: ${allRoles}` : null,
-        `Сторінка результату: ${page}`,
+        `Результат: ${done ? `${ROLE_NAMES[dom]} + ${ROLE_NAMES[sec]}` : "не пройшов"}`,
+        done ? `Сторінка результату: ${page}` : null,
       ].filter(Boolean).join("\n");
       try {
         const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

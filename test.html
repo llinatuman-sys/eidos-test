@@ -270,7 +270,7 @@ function welcome(){
 function result(){
   finished=true;clearTimeout(pushT);const s=scores();
   prog.style.width="100%";count.textContent="";
-  EidosMoto.show();
+  EidosMoto.show(true);
   const rank=[s.dom,s.sec,...s.order.filter(r=>r!==s.dom&&r!==s.sec)].map(r=>KEY[r]).join(",");
   const go=()=>{location.href=`index.html?result=${KEY[s.dom]}-${KEY[s.sec]}&rank=${rank}`};
   /* wait for the sheet and Telegram, but never longer than 3 seconds */

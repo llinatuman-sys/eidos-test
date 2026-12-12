@@ -1,9 +1,10 @@
 /* EIDOS loading screen: a motorcycle rides from the left edge to the right edge,
    under it "Момент, доставляю твій результат".
    test.html shows it while the answers go out; index.html shows it until the result page is drawn.
-   The ride's phase comes from the clock, so the bike keeps its place when the page changes. */
+   The ride starts on test.html and goes on from the same place on index.html (start time kept in sessionStorage),
+   and the result page waits until the bike has crossed the screen at least once. */
 (function(){
-  var T=2600; /* one ride across the screen, ms */
+  var T=4500; /* one ride across the screen, ms */
   var CSS='@media screen{'+
   '.moto-wrap{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#131313;color:#ece8e2;transition:opacity .45s ease;overflow:hidden}'+
   '.moto-wrap::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,#1b1b1b 0%,#131313 55%,#0d0d0d 100%)}'+
@@ -70,23 +71,33 @@
     '</svg>';
 
   function style(){if(document.getElementById("moto-css"))return;var s=document.createElement("style");s.id="moto-css";s.textContent=CSS;(document.head||document.documentElement).appendChild(s)}
-  function show(){
+  function started(fresh){
+    var now=Date.now(),t=0;
+    try{t=Number(sessionStorage.getItem("motoStart"))||0}catch(e){}
+    if(fresh||!t||now-t>20000){t=now;try{sessionStorage.setItem("motoStart",String(t))}catch(e){}}
+    return t}
+  var t0=0;
+  function show(fresh){
     style();var w=document.getElementById("moto");if(w)return w;
+    t0=started(fresh);
     w=document.createElement("div");w.id="moto";w.className="moto-wrap";w.setAttribute("role","status");
     w.innerHTML='<div class="moto-mid"><div class="moto-road"><div class="moto-ride">'+SVG+'</div></div><p class="moto-text">Момент, доставляю твій результат</p></div>';
-    /* same phase on every page: the bike does not jump back to the left edge when the result page opens */
-    w.querySelector(".moto-ride").style.animationDelay=(-(Date.now()%T))+"ms";
+    /* carry on from where the bike was on the previous page */
+    w.querySelector(".moto-ride").style.animationDelay=(-((Date.now()-t0)%T))+"ms";
     (document.body||document.documentElement).appendChild(w);return w}
   function hide(){var w=document.getElementById("moto");if(!w)return;w.classList.add("out");setTimeout(function(){w.remove()},500)}
   /* index.html?result=...: cover the page until the result is drawn (at most 12 s) */
   function untilResult(){
     if(!/[?&]result=/.test(location.search))return;
     var root=document.documentElement;root.classList.add("moto-on");style();
+    /* came here from the test a moment ago: let the bike finish its ride. A result link opened later: no waiting */
+    var fromTest=false;try{fromTest=Date.now()-(Number(sessionStorage.getItem("motoStart"))||0)<20000}catch(e){}
     var put=function(){if(document.body){show();return true}return false};
     if(!put()){var mo=new MutationObserver(function(){if(put())mo.disconnect()});mo.observe(root,{childList:true})}
-    var t0=Date.now(),iv=setInterval(function(){
-      var d=document.querySelector(".notionResultDocument");
-      if((d&&d.textContent.length>300)||Date.now()-t0>12000){clearInterval(iv);root.classList.remove("moto-on");hide()}},120)}
+    var begin=Date.now(),iv=setInterval(function(){
+      var d=document.querySelector(".notionResultDocument"),ready=d&&d.textContent.length>300;
+      /* hide once the result is drawn (and, after the test, once the bike has crossed the screen); never wait more than 15 s */
+      if((ready&&(!fromTest||Date.now()-(t0||begin)>=T))||Date.now()-begin>15000){clearInterval(iv);root.classList.remove("moto-on");hide()}},120)}
   window.addEventListener("pageshow",function(e){if(e.persisted)hide()});
   window.EidosMoto={show:show,hide:hide,untilResult:untilResult};
 })();
