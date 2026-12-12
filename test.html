@@ -43,7 +43,9 @@ h1{font:500 clamp(22px,2.4vw,34px)/1.15 var(--display);letter-spacing:-.02em;tex
 /* a pair: two statements and a five-step scale */
 .pair{margin-top:clamp(28px,6vh,60px);display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(28px,6vw,96px);row-gap:clamp(26px,5vh,44px)}
 .st{margin:0;padding:0;background:none;border:0;text-align:left;overflow-wrap:break-word;font:clamp(16px,1.3vw,19px)/1.42 var(--body);color:rgba(236,232,226,.86);cursor:pointer;transition:color .3s,opacity .3s}
-.st.a{text-align:right}
+.st.a{text-align:right;justify-self:end}
+.st.b{justify-self:start}
+.st{text-wrap:balance}
 .st:hover{color:var(--ink)}
 .ab{display:block;margin-bottom:10px;font:500 10px/1 var(--display);letter-spacing:.24em;color:var(--muted)}
 .pair.l .st.b,.pair.r .st.a{opacity:.32}
@@ -211,6 +213,7 @@ function render(){
       </div>
       <div class="nav"><button class="back" ${i?"":"hidden"}>← назад</button></div></div>`,()=>{
       stage.querySelectorAll(".dot,.st").forEach(d=>d.onclick=()=>pick(+d.dataset.v));
+      evenPair();
       stage.querySelector(".back").onclick=back})}
   else{
     const v=ans[i];
@@ -221,6 +224,33 @@ function render(){
       stage.querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.k;schedule();b.classList.add("on");setTimeout(()=>{i++;render()},260)});
       stage.querySelector(".back").onclick=back})}
 }
+/* desktop: both statements always take the same number of lines, 2 whenever the column allows it.
+   First choice: one shared width where the first lines come out about the same length
+   and neither last line is shorter than 30% of the width.
+   If there is none (one statement is much shorter), each statement is split into evenly long lines. */
+function evenPair(){const p=document.getElementById("pair");if(!p)return;const s=[...p.querySelectorAll(".st")];
+  s.forEach(e=>{e.style.maxWidth="";e.style.textWrap=""});if(matchMedia("(max-width:760px)").matches)return;
+  const rects=e=>{const r=document.createRange();r.selectNodeContents(e);const m=new Map();
+    [...r.getClientRects()].filter(x=>x.width>1).forEach(x=>{const k=Math.round(x.top);const o=m.get(k);m.set(k,o?{l:Math.min(o.l,x.left),r:Math.max(o.r,x.right)}:{l:x.left,r:x.right})});
+    return [...m.entries()].sort((x,y)=>x[0]-y[0]).map(x=>x[1].r-x[1].l)};
+  const lines=e=>rects(e).length;
+  const fs=parseFloat(getComputedStyle(s[0]).fontSize),colW=s[0].parentElement.getBoundingClientRect().width/2-fs*2;
+  const n=Math.max(2,lines(s[0]),lines(s[1]));
+  s.forEach(e=>e.style.textWrap="wrap");
+  let best=null;
+  for(let W=Math.floor(colW);W>=fs*10;W-=3){s.forEach(e=>e.style.maxWidth=W+"px");
+    const ra=rects(s[0]),rb=rects(s[1]);
+    if(ra.length!==n||rb.length!==n||![ra,rb].every(r=>r[r.length-1]>=W*.3))continue;
+    const score=Math.abs(ra[0]-rb[0])+(colW-W)*.12;if(!best||score<best.score)best={W,score}}
+  if(best){s.forEach(e=>e.style.maxWidth=best.W+"px");return}
+  /* fallback: each statement on its own, n evenly long lines */
+  s.forEach(e=>{e.style.maxWidth="";e.style.textWrap=""});
+  const textW=e=>{e.style.whiteSpace="nowrap";const r=document.createRange();r.selectNodeContents(e);const w=r.getBoundingClientRect().width;e.style.whiteSpace="";return w};
+  s.forEach(e=>{if(lines(e)>=n)return;let lo=fs*5,hi=textW(e);
+    e.style.maxWidth=lo+"px";if(lines(e)<n){e.style.maxWidth="";return}
+    for(let k=0;k<14;k++){const mid=(lo+hi)/2;e.style.maxWidth=mid+"px";if(lines(e)>=n)lo=mid;else hi=mid}
+    e.style.maxWidth=Math.floor(lo)+"px"})}
+addEventListener("resize",()=>{clearTimeout(window.__ep);window.__ep=setTimeout(evenPair,150)});
 function fitH(){if(!matchMedia("(max-width:760px)").matches)return;const h=stage.querySelector("h1");if(!h)return;
   const maxL=h.classList.contains("wide")?2:1;h.style.fontSize="";const lh=()=>parseFloat(getComputedStyle(h).lineHeight);
   const minF=maxL>1?18:15;let f=parseFloat(getComputedStyle(h).fontSize);while(f>minF&&h.getBoundingClientRect().height>lh()*maxL+2){f-=.5;h.style.fontSize=f+"px"}}
