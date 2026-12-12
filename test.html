@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EIDOS: тест</title>
 <link rel="icon" href="favicon.svg">
+<script src="home-assets/moto.js"></script>
 <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:500;font-display:swap;src:url(assets/montserrat-cyrillic-500-normal-T0SG181k.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Montserrat;font-style:normal;font-weight:500;font-display:swap;src:url(assets/montserrat-cyrillic-ext-500-normal-11xBT7e1.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
@@ -159,9 +160,12 @@ const SID=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toSt
 let finished=false,pushT=null;
 function scores(){const sc=Object.fromEntries(ROLES.map(r=>[r,0])),tb=Object.fromEntries(ROLES.map(r=>[r,0]));
   ITEMS.forEach((it,k)=>{const v=ans[k];if(v===null)return;if(it.type==="pair"){sc[it.a.r]+=4-v;sc[it.b.r]+=v}else tb[it.opts[v].r]++});
-  const order=ROLES.slice().sort((x,y)=>{const d=sc[y]-sc[x];return Math.abs(d)<=2&&tb[y]!==tb[x]?tb[y]-tb[x]:d});
+  /* one number per role: pair points (up to 32) plus 2 points for every pause where the person chose this role (up to 6) */
+  const tot=Object.fromEntries(ROLES.map(r=>[r,sc[r]+2*tb[r]]));
+  const order=ROLES.slice().sort((x,y)=>tot[y]-tot[x]||tb[y]-tb[x]||ROLES.indexOf(x)-ROLES.indexOf(y));
   const dom=order[0],bad=r=>FORBID.some(([a,b])=>(a===dom&&b===r)||(b===dom&&a===r)),sec=order.slice(1).find(r=>!bad(r));
-  return {sc,order,dom,sec}}
+  return {sc,tb,tot,order,dom,sec}}
+const MAX=32+2*3;
 function answered(){return ITEMS.filter((it,k)=>it.type==="pair"&&ans[k]!==null).length}
 function cells(){return ITEMS.map((it,k)=>{const v=ans[k];if(v===null)return "";
   if(it.type==="pair"){if(v===2)return "ні те, ні те";const r=v<2?it.a.r:it.b.r;return (v===0||v===4?"точно ":"скоріше ")+NAME[r]}
@@ -170,7 +174,7 @@ function cols(){let n=0;return ITEMS.map(it=>it.type==="pair"?`${++n}. ${NAME[it
 function payload(status,fin){const s=scores();
   return {id:SID,name:uname,status,final:!!fin,dom:fin?KEY[s.dom]:"",sec:fin?KEY[s.sec]:"",
     ranking:fin?[s.dom,s.sec,...s.order.filter(r=>r!==s.dom&&r!==s.sec)].map(r=>KEY[r]):[],
-    percents:Object.fromEntries(ROLES.map(r=>[KEY[r],Math.round(s.sc[r]/32*100)])),answers:cells(),cols:cols()}}
+    percents:Object.fromEntries(ROLES.map(r=>[KEY[r],Math.round(s.tot[r]/MAX*100)])),answers:cells(),cols:cols()}}
 function send(p,beacon){const body=JSON.stringify(p);
   try{if(beacon&&navigator.sendBeacon){navigator.sendBeacon("/api/quiz-progress",new Blob([body],{type:"application/json"}));return Promise.resolve()}
     return fetch("/api/quiz-progress",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{})}catch(e){return Promise.resolve()}}
@@ -263,19 +267,10 @@ function welcome(){
     let bubsRef,avRef;
   })}
 
-/* the row that goes to the sheet: name first, then every answer, then the result */
-/* one row per person in the sheet: who, how it ended, the result, then every answer in plain words */
-function sheetRow(dom,sec,sc,status){
-  const cells=ITEMS.map((it,k)=>{const v=ans[k];if(v===null)return "";
-    if(it.type==="pair"){if(v===2)return "ні те, ні те";const r=v<2?it.a.r:it.b.r;return (v===0||v===4?"точно ":"скоріше ")+NAME[r]}
-    return NAME[it.opts[v].r]});
-  const order=dom?ROLES.slice().sort((x,y)=>sc[y]-sc[x]):[];
-  return [new Date().toLocaleString("uk-UA",{timeZone:"Europe/Kyiv"}),uname,status,dom?NAME[dom]:"",sec?NAME[sec]:"",order.map(r=>NAME[r]+" "+Math.round(sc[r]/32*100)+"%").join(", "),...cells]}
-function sheetHead(){let q=0;return ["Дата і час","Ім'я","Статус","Домінантна","Доповнююча","Усі ролі",...ITEMS.map(it=>it.type==="pair"?`${++q}. ${NAME[it.a.r]} / ${NAME[it.b.r]}`:"Пауза: "+it.name)]}
 function result(){
   finished=true;clearTimeout(pushT);const s=scores();
   prog.style.width="100%";count.textContent="";
-  swap(`<div class="screen res"><h1>${nb("Рахую твій результат")}</h1></div>`);
+  EidosMoto.show();
   const rank=[s.dom,s.sec,...s.order.filter(r=>r!==s.dom&&r!==s.sec)].map(r=>KEY[r]).join(",");
   const go=()=>{location.href=`index.html?result=${KEY[s.dom]}-${KEY[s.sec]}&rank=${rank}`};
   /* wait for the sheet and Telegram, but never longer than 3 seconds */
